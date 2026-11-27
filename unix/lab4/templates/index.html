@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Гильдия приключенцев</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #171a20;
+            color: #f2e7ce;
+            font-family: Georgia, serif;
+        }
+        main {
+            max-width: 760px;
+            margin: 50px auto;
+            padding: 28px;
+        }
+        h1 { color: #e5bd75; }
+        .panel {
+            background: #252932;
+            border: 1px solid #67553a;
+            border-radius: 12px;
+            padding: 22px;
+            margin: 20px 0;
+        }
+        input, select, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        input, select {
+            background: #171a20;
+            color: #f2e7ce;
+            border: 1px solid #67553a;
+        }
+        button {
+            background: #b88948;
+            color: #171a20;
+            border: 0;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover { background: #e5bd75; }
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.6;
+        }
+        .muted { color: #bcb4a5; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>⚔ Гильдия приключенцев</h1>
+    <p class="muted">
+        Доска контрактов · Королевство Эльдория
+    </p>
+
+    <section class="panel">
+        <h2>Новый контракт</h2>
+        <form id="quest-form">
+            <label for="title">Название приключения</label>
+            <input id="title" maxlength="100"
+                   placeholder="Например, Пепельные катакомбы"
+                   required>
+
+            <label for="difficulty">Сложность</label>
+            <select id="difficulty">
+                <option value="easy">Лёгкая</option>
+                <option value="normal" selected>Обычная</option>
+                <option value="hard">Легендарная</option>
+            </select>
+
+            <button type="submit">Отправить отряд</button>
+        </form>
+        <p id="message" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Летопись приключений</h2>
+        <p class="muted">
+            После отправки контракта сохрани его номер.
+            Результат появится здесь, когда работник завершит задание.
+        </p>
+        <input id="quest-id" placeholder="UUID контракта">
+        <button id="check">Узнать судьбу отряда</button>
+        <pre id="result"></pre>
+    </section>
+</main>
+
+<script>
+const form = document.getElementById("quest-form");
+const message = document.getElementById("message");
+const result = document.getElementById("result");
+const questIdInput = document.getElementById("quest-id");
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    message.textContent = "Гильдия регистрирует контракт...";
+
+    try {
+        const response = await fetch("/api/quests", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                title: document.getElementById("title").value,
+                difficulty: document.getElementById("difficulty").value
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Не удалось создать контракт");
+        }
+
+        questIdInput.value = data.id;
+        message.textContent =
+            `Контракт принят! Номер: ${data.id}. Статус: ${data.status}.`;
+        result.textContent = "Отряд отправился в путь...";
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+document.getElementById("check").addEventListener("click", async () => {
+    const id = questIdInput.value.trim();
+
+    if (!id) {
+        result.textContent = "Сначала укажи номер контракта.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            "/api/quests/" + encodeURIComponent(id)
+        );
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Ошибка получения результата");
+        }
+
+        result.textContent = JSON.stringify(data, null, 2);
+    } catch (error) {
+        result.textContent = error.message;
+    }
+});
+</script>
+</body>
+</html>
