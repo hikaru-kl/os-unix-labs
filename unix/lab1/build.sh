@@ -169,14 +169,12 @@ if [ "$output_name" = "$src_base" ]; then
     exit 4
 fi
 
-# Check compiler availability.
 
 if ! command -v "$compiler" >/dev/null 2>&1; then
     echo "Error: compiler not found: $compiler" >&2
     exit 6
 fi
 
-# Temporary directory and cleanup.
 
 tmp=
 
@@ -197,7 +195,6 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/unix-build.XXXXXX") || {
     exit 8
 }
 
-# Compile inside the temporary directory.
 
 case "$mode" in
     c)
@@ -234,7 +231,6 @@ case "$mode" in
         ;;
 esac
 
-# Install the resulting file next to the source.
 
 if ! mv "$built_file" "$src_dir/$output_name"; then
     echo "Error: cannot install output file" >&2
