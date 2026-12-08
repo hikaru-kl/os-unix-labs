@@ -31,7 +31,7 @@ static Monitor monitor = {
 };
 
 /*
- * Provider thread.
+ * Provider thread.  
  */
 void *producer(void *arg)
 {
@@ -97,7 +97,7 @@ void *consumer(void *arg)
         while (!m->ready && !m->stopping) {
             pthread_cond_wait(&m->condition, &m->mutex);
         }
-
+        
         if (!m->ready && m->stopping) {
             pthread_mutex_unlock(&m->mutex);
             break;
