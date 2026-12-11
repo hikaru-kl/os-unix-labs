@@ -24,18 +24,17 @@ do
         filename=$(printf '%03d' "$number")
         filepath="$DATA_DIR/$filename"
 
-        if [ ! -e "$filepath" ]; then
-            if (set -C; : > "$filepath") 2>/dev/null; then
-                counter=$((counter + 1))
-                printf '%s\n%s\n' "$CONTAINER_ID" "$counter" > "$filepath"
-                break
-            fi
+        if (set -C; : > "$filepath") 2>/dev/null; then
+            break
         fi
 
         number=$((number + 1))
     done
 
     flock -u 9
+
+    counter=$((counter + 1))
+    printf '%s\n%s\n' "$CONTAINER_ID" "$counter" > "$filepath"
 
     echo "Created $filename (worker=$CONTAINER_ID, count=$counter)"
     sleep 1
