@@ -51,12 +51,12 @@ static int __init zero_init(void)
 	tag_set.nr_hw_queues = 1;
 	tag_set.queue_depth = 128;
 	tag_set.numa_node = NUMA_NO_NODE;
-	tag_set.flags = BLK_MQ_F_SHOULD_MERGE;
+	tag_set.flags = 0;
 	ret = blk_mq_alloc_tag_set(&tag_set);
 	if (ret)
 		goto err_blkdev;
 
-	disk = blk_mq_alloc_disk(&tag_set, NULL);
+	disk = blk_mq_alloc_disk(&tag_set, NULL, NULL);
 	if (IS_ERR(disk)) {
 		ret = PTR_ERR(disk);
 		goto err_tagset;
@@ -94,4 +94,5 @@ static void __exit zero_exit(void)
 
 module_init(zero_init);
 module_exit(zero_exit);
+MODULE_DESCRIPTION("Zero block device");
 MODULE_LICENSE("GPL");
