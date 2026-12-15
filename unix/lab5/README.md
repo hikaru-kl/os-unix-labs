@@ -53,27 +53,23 @@ sudo rmmod zerodev
 
 ## Что пробовал и какие были проблемы
 
-### 1. Первая версия через `submit_bio`
-
-Первый вариант обходил очередь запросов. По лекции 7 блочное устройство должно работать строго через очередь blk-mq, поэтому модуль переписан на `blk_mq_ops` и `queue_rq`.
-
-### 2. Ошибка `Makefile: missing separator`
+### 1. Ошибка `Makefile: missing separator`
 
 В `Makefile` попало лишнее слово `make` из блока с командами, а рецепты были набраны не табуляциями. Файл был перезаписан через `printf` с `\t`.
 
-### 3. `No rule to make target 'modules'`
+### 2. `No rule to make target 'modules'`
 
 В `/usr/src/linux-headers-...` нет ядерного `Makefile`: штатное ядро WSL 2 не поставляется с заголовками для сборки модулей. Решение: склонировать `WSL2-Linux-Kernel` нужной версии, взять конфиг из `/proc/config.gz` (`zcat /proc/config.gz > .config`) и выполнить `make olddefconfig && make modules_prepare`. В `Makefile` лабы указан `KDIR := $(HOME)/WSL2-Linux-Kernel`.
 
-### 4. Ошибки `modpost`: `blk_mq_end_request undefined` и др.
+### 3. Ошибки `modpost`: `blk_mq_end_request undefined` и др.
 
 Модуль компилировался, но `modpost` не нашёл файл `Module.symvers`. Он создаётся только полной сборкой ядра, а `modules_prepare` его не делает.
 
-### 5. Полная сборка ядра и `Read-only file system`
+### 4. Полная сборка ядра и `Read-only file system`
 
 Попытка собрать ядро целиком (`make -j$(nproc)`) закончилась лавиной ошибок компилятора. Настоящая причина была в строке `error writing to /tmp/...: Read-only file system`: ext4 внутри WSL перешла в режим «только чтение», вероятнее всего из-за нехватки места на диске C: (сборка ядра занимает много гигабайт). WSL пришлось переустановить, остальные ошибки были следствием.
 
-### 6. После переустановки: `Invalid module format` из-за `+` в версии
+### 5. После переустановки: `Invalid module format` из-за `+` в версии
 
 Модуль собирался с `vermagic: 6.18.58.1-microsoft-standard-WSL2+`, а ядро работает как `...WSL2` (без плюса). Плюс добавляет скрипт `setlocalversion`, потому что клон сделан с `--depth 1` без тегов. Файл `.scmversion` не помог.
 
@@ -86,7 +82,7 @@ make LOCALVERSION=
 
 После этого `vermagic` совпал с `uname -r`.
 
-### 7. `disagrees about version of symbol module_layout`
+### 6. `disagrees about version of symbol module_layout`
 
 Настоящую причину второй ошибки `Invalid module format` показал `dmesg`. При `CONFIG_MODVERSIONS=y` ядро сверяет контрольные суммы (CRC) символов. Мы не собирали ядро целиком, поэтому CRC в нашем `Module.symvers` не совпали с CRC запущенного ядра.
 
