@@ -1,8 +1,8 @@
-KDIR := $(HOME)/WSL2-Linux-Kernel
-
 obj-m += zerodev.o
+KDIR ?= $(HOME)/WSL2-Linux-Kernel
 
 all:
-	make -C $(KDIR) M=$(PWD) modules
+	$(MAKE) -C $(KDIR) M=$(CURDIR) LOCALVERSION= modules
+
 clean:
-	make -C $(KDIR) M=$(PWD) clean
+	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
