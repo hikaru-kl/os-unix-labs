@@ -1,74 +1,51 @@
-
-#include <linux/init.h>
 #include <linux/module.h>
-#include <linux/kernel.h>
 #include <linux/proc_fs.h>
-#include <linux/seq_file.h>
-#include <linux/utsname.h>
-#include <linux/mm.h>
-#include <linux/sysinfo.h>
+#include <linux/uaccess.h>
+#include <linux/timekeeping.h>
 
 MODULE_LICENSE("GPL");
-MODULE_AUTHOR("Maxim");
-MODULE_DESCRIPTION("TSU lab: system information via /proc");
-MODULE_VERSION("1.0");
 
-#define PROC_NAME "tsulab"
+static struct proc_dir_entry *proc_file;
 
-static struct proc_dir_entry *tsulab_entry;
-
-static int tsulab_show(struct seq_file *m, void *v)
+static ssize_t procfile_read(struct file *file, char __user *buffer,
+                             size_t buffer_length, loff_t *offset)
 {
-    struct sysinfo info;
+    char message[64];
+    size_t length;
 
-    si_meminfo(&info);
+    if (*offset != 0)
+        return 0;
 
-    seq_puts(m, "TSU Linux Kernel Module\n");
+    length = scnprintf(message, sizeof(message), "Uptime: %llu seconds\n",
+                       (unsigned long long)ktime_get_boottime_seconds());
+    length = min(length, buffer_length);
 
-    seq_printf(m, "Kernel version: %s\n",
-               init_uts_ns.name.release);
+    if (copy_to_user(buffer, message, length))
+        return -EFAULT;
 
-    seq_printf(m, "System uptime: %llu seconds\n",
-               (unsigned long long)ktime_get_boottime_seconds());
-
-    seq_printf(m, "Free memory: %lu kB\n",
-               (info.freeram * PAGE_SIZE) / 1024);
-
-    return 0;
+    *offset += length;
+    return length;
 }
 
-static int tsulab_open(struct inode *inode, struct file *file)
-{
-    return single_open(file, tsulab_show, NULL);
-}
-
-static const struct proc_ops tsulab_ops = {
-    .proc_open    = tsulab_open,
-    .proc_read    = seq_read,
-    .proc_lseek   = seq_lseek,
-    .proc_release = single_release,
+static const struct proc_ops proc_file_ops = {
+    .proc_read = procfile_read,
 };
 
 static int __init tsulab_init(void)
 {
-    tsulab_entry = proc_create(PROC_NAME, 0444, NULL,
-                               &tsulab_ops);
-
-    if (!tsulab_entry) {
-        pr_err("tsulab: failed to create /proc/%s\n", PROC_NAME);
+    proc_file = proc_create("tsulab", 0444, NULL, &proc_file_ops);
+    if (!proc_file)
         return -ENOMEM;
-    }
 
-    pr_info("tsulab: /proc/%s created\n", PROC_NAME);
+    pr_info("Welcome to the Tomsk State University\n");
     return 0;
 }
 
 static void __exit tsulab_exit(void)
 {
-    proc_remove(tsulab_entry);
-    pr_info("tsulab: /proc/%s removed\n", PROC_NAME);
+    proc_remove(proc_file);
+    pr_info("Tomsk State University forever!\n");
 }
 
 module_init(tsulab_init);
 module_exit(tsulab_exit);
-
