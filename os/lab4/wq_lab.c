@@ -1,11 +1,10 @@
-// SPDX-License-Identifier: GPL-2.0
 #include <linux/module.h>
 #include <linux/workqueue.h>
 #include <linux/delay.h>
 #include <linux/random.h>
 
-#define WORKS 4     /* число работ */
-#define ACTIVE 2    /* сколько работ может идти одновременно */
+#define WORKS 4
+#define ACTIVE 2
 
 struct lab_work {
 	struct work_struct work;
@@ -15,8 +14,8 @@ struct lab_work {
 };
 
 static struct workqueue_struct *queue;
-static struct lab_work items[WORKS];  /* статическая память живёт до выгрузки */
-static bool stop;                     /* признак отмены */
+static struct lab_work items[WORKS];
+static bool stop;
 
 static void lab_work_handler(struct work_struct *work)
 {
@@ -27,7 +26,7 @@ static void lab_work_handler(struct work_struct *work)
 		if (READ_ONCE(stop))
 			return;
 		pr_info("work %u: stage %u/%u\n", item->id, stage + 1, item->stages);
-		msleep(1000);  /* засыпает, CPU не занимает */
+		msleep(1000);
 		item->completed = stage + 1;
 	}
 }
@@ -42,21 +41,20 @@ static int __init wq_lab_init(void)
 
 	for (i = 0; i < WORKS; ++i) {
 		items[i].id = i + 1;
-		items[i].stages = 3 + get_random_u32() % 4;  /* 3..6 этапов */
+		items[i].stages = 3 + get_random_u32() % 4;
 		INIT_WORK(&items[i].work, lab_work_handler);
 		queue_work(queue, &items[i].work);
 	}
 	pr_info("wq_lab: %d works queued\n", WORKS);
-	return 0;  /* не ждём окончания работ */
+	return 0;
 }
 
 static void __exit wq_lab_exit(void)
 {
 	unsigned int i;
 
-	WRITE_ONCE(stop, true);  /* работающие остановятся между этапами */
+	WRITE_ONCE(stop, true);
 	for (i = 0; i < WORKS; ++i) {
-		/* true — работа ещё не стартовала и снята с очереди */
 		bool was_pending = cancel_work_sync(&items[i].work);
 
 		if (was_pending)
